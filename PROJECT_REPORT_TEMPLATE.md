@@ -73,7 +73,8 @@ Include the actual output from `python -m unittest -v` and a manual test table.
 | Message modified | CRC mismatch / rejection | | |
 | Metadata modified | HMAC rejected | | |
 | Correct sequence | Accepted | | |
-| Duplicate / old sequence | Rejected | |\n| Forward sequence gap | Accepted with missing count displayed | | |
+| Duplicate / old sequence | Rejected | | |
+| Forward sequence gap | Accepted with missing count displayed | | |
 | Fresh timestamp | Accepted | | |
 | Stale timestamp | Rejected | | |
 | Two routed networks | Message received | | |
