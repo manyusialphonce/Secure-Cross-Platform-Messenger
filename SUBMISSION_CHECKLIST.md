@@ -8,7 +8,7 @@ Tick an item only after you have actually verified it.
 - [ ] Tkinter GUI has Sender and Receiver.
 - [ ] Authentication using HMAC-SHA256 works.
 - [ ] CRC32 error-detection code is generated and displayed.
-- [ ] Sequence number is generated and displayed.
+- [ ] Application-level message sequence number is generated and displayed (distinguish it from TCP segment sequence numbers in Wireshark).
 - [ ] Timestamp is generated and displayed.
 - [ ] Receiver validates HMAC, CRC32, sequence and timestamp.
 - [ ] Accepted and rejected packets are clearly shown.
