@@ -241,13 +241,15 @@ class NetworkAssignmentApp:
                 f"SENDER ID: {result['sender_id']}  |  SOURCE IP: {sender_ip}\n"
                 f"SESSION ID: {result['session_id']}\n"
                 f"SEQUENCE NUMBER: {result['sequence_number']}\n"
+                f"SEQUENCE GAP: {result['missing_before']} missing message(s) before this packet\n"
                 f"TIMESTAMP (UTC): {result['timestamp_utc']}\n"
                 f"ERROR DETECTION CODE (CRC32): {result['crc32']}\n"
                 f"RECEIVED MESSAGE: {result['message']}\n"
                 f"{'-' * 75}\n"
             )
             self.receiver_status.set(
-                f"Accepted message {result['sequence_number']} from {sender} ({sender_ip})."
+                f"Accepted message {result['sequence_number']} from {sender} ({sender_ip}); "
+                f"sequence gap: {result['missing_before']}."
             )
             self._append_log(record)
         except ProtocolError as exc:
