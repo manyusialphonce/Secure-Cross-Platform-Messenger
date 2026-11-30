@@ -1,3 +1,11 @@
+# ASSIGNMENT QUESTION
+
+> **CREATE A PYTHON APPLICATION. IT MUST HAVE A GUI THAT WILL SEND INFORMATION FROM A SENDER TO A RECEIVER, AND THE INFORMATION SHOULD BE ENCRYPTED AND DECRYPTED ACROSS TWO DIFFERENT OPERATING SYSTEMS. USE WIRESHARK TO INSPECT THE NETWORK TRAFFIC.**
+>
+> **DEADLINE / PRESENTATION:** Before the next session — prepare and deliver a presentation to the class (Kajirunga).
+
+---
+
 # Secure Cross-Platform Messenger
 
 A Python desktop GUI application for securely sending a message from one computer to another across different operating systems. It encrypts the message before transmission, authenticates it at the receiver, and uses Wireshark to inspect the network traffic.
