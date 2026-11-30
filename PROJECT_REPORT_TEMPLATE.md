@@ -1,88 +1,95 @@
-# Project Report Template — Secure Cross-Platform Messenger
+# Project Report Template
+## Network Authentication and Error Detection System
 
-> Complete this report using your own environment details, screenshots and actual test output. Do not claim a test or demonstration succeeded until you have performed it.
+> Complete this report using your own environment details and actual test evidence. Do not invent test results.
 
 ## Title page
 - Institution:
-- Department / programme:
-- Course / module:
-- Assignment title: Secure Cross-Platform Messenger
+- Course / unit:
+- Assignment title: Network Authentication and Error Detection System
 - Student name / registration number:
 - Lecturer:
 - Submission date:
 
 ## Abstract
-Briefly describe the problem, Python GUI solution, two operating systems used, encryption method, TCP communication, Wireshark inspection and actual outcome.
+Summarize the problem, Python GUI solution, TCP communication across two networks, HMAC-SHA256 authentication, CRC32 error detection, sequence numbers, timestamps, testing and Wireshark analysis.
 
 ## 1. Introduction
-Explain the need to protect messages while they travel across a network. Define sender, receiver, plaintext, ciphertext, encryption and decryption.
+Explain data communication and why authentication, error detection, sequencing and timestamps matter.
 
 ## 2. Problem statement
-Describe the risk of transmitting readable messages over a network and the need to demonstrate encrypted communication between separate computers / operating systems.
+Describe the need to exchange messages across two different networks while verifying sender authenticity, detecting corruption, identifying message order and recording transmission time.
 
 ## 3. Objectives
-### General objective
-Develop a Python GUI application that encrypts a message before sending it from one computer to another and decrypts it at the receiver.
-
-### Specific objectives
-- Build sender and receiver GUI interfaces.
-- Implement encryption and decryption.
-- Transfer encrypted data using TCP sockets.
-- Demonstrate communication between two operating systems.
-- Capture and inspect traffic using Wireshark.
-- Test successful decryption and failure cases.
+- Build a Python GUI with Sender and Receiver.
+- Authenticate packets using HMAC-SHA256.
+- Detect accidental data corruption using CRC32.
+- Generate and validate sequence numbers.
+- Generate and validate UTC timestamps.
+- Exchange packets over TCP/IP across two routed networks.
+- Inspect packets using Wireshark.
 
 ## 4. Requirements
-List hardware, operating systems, Python version, PyCharm, Wireshark, network requirements and Python dependencies actually used.
+Document hardware, operating systems, Python version, PyCharm, network topology, router/VPN, firewall and Wireshark.
 
 ## 5. Background / theory
 Explain:
-- Symmetric encryption and shared secret.
-- AES-256-GCM and authenticated encryption.
-- PBKDF2-HMAC-SHA256, salt and iteration count.
-- Nonce and authentication tag.
-- TCP, IP address, port and client/server model.
-- Wireshark, display filters and Follow TCP Stream.
-- If required by the rubric, Caesar substitution cipher and why it is not secure.
+- Authentication and shared-secret HMAC-SHA256.
+- PBKDF2 and random salt.
+- CRC32 and its limitations.
+- Sequence numbers, duplicate and out-of-order detection.
+- ISO-8601 UTC timestamps and clock skew.
+- TCP sockets, IP addressing, routing and ports.
+- Wireshark and Follow TCP Stream.
 
 ## 6. System design
-Insert the architecture diagram from README. Describe sender, key derivation, encryption, JSON/Base64 payload, TCP transport, receiver, authentication and decryption.
+Insert an architecture diagram. Explain sender processing, packet fields, TCP framing and receiver validation order.
 
 ## 7. Implementation
-Explain the purpose of:
-- `main.py`
-- `derive_key()`
-- `encrypt_message()`
-- `decrypt_message()`
-- `send_packet()` / `receive_packet()`
-- Sender and Receiver GUI handlers
-- `test_encryption.py`
-- Classical cipher module, only if relevant to the rubric.
+Explain `main.py`, `protocol.py`, GUI components, packet structure and important functions:
+- `create_packet()`
+- `calculate_crc32()`
+- `validate_packet()`
+- `send_packet()`
+- `receive_packet()`
 
-## 8. Environment setup and methodology
-Record exact OS versions, Python versions, installation commands, virtual environment setup, PyCharm interpreter and network topology. Explain the two-computer test procedure.
+## 8. Network topology and methodology
+- Sender OS / device:
+- Sender IP and subnet:
+- Receiver OS / device:
+- Receiver IP and subnet:
+- Router / VPN path:
+- TCP port:
+- Firewall scope:
+- How you verified that the networks are different and routed:
 
-## 9. Wireshark analysis
-Include the capture interface, display filter `tcp.port == 50000`, Follow TCP Stream screenshot and interpretation. State which metadata remains visible and why the plaintext is not visible in the encrypted payload.
+## 9. Testing and actual results
+Include the actual output from `python -m unittest -v` and a manual test table.
 
-## 10. Testing and results
-Provide a table with test, procedure, expected result, actual result and PASS/FAIL. Include real command output and screenshots. At minimum cover round-trip, wrong password, tampered ciphertext, empty message, local connection, cross-OS connection and Wireshark capture.
+| Test | Expected result | Actual result | Evidence |
+|---|---|---|---|
+| Correct shared secret | HMAC accepted | | |
+| Incorrect secret | Authentication rejected | | |
+| Message modified | CRC mismatch / rejection | | |
+| Metadata modified | HMAC rejected | | |
+| Correct sequence | Accepted | | |
+| Duplicate / skipped sequence | Rejected | | |
+| Fresh timestamp | Accepted | | |
+| Stale timestamp | Rejected | | |
+| Two routed networks | Message received | | |
 
-## 11. Security analysis
-Discuss confidentiality, integrity, password handling, visible network metadata, offline guessing risk, replay protection absence, peer authentication absence and why this is an educational prototype.
+## 10. Wireshark analysis
+Insert screenshots. Identify source/destination IP, TCP ports, sequence number at application level, timestamp, CRC32, HMAC and message field. Explain that message content is visible because this corrected assignment does not require encryption.
 
-## 12. Limitations and future improvements
-Discuss TLS 1.3, certificate/peer authentication, secure key exchange, forward secrecy, replay protection, safer session management, logging and packaging as possible future improvements.
+## 11. Security analysis and limitations
+Discuss the distinction between CRC32 and HMAC, shared-secret management, replay limitations after receiver restart, clock synchronization, visible plaintext and why the prototype is not production-ready.
 
-## 13. Conclusion
-Summarize only what was actually implemented and verified against the objectives.
+## 12. Conclusion and recommendations
+Summarize what was actually implemented and tested. Recommend TLS 1.3 and managed identity/key exchange for production.
 
 ## References
-Use authoritative sources and cite the documentation actually consulted:
 - Python documentation: https://docs.python.org/3/
 - Python socket documentation: https://docs.python.org/3/library/socket.html
-- Python tkinter documentation: https://docs.python.org/3/library/tkinter.html
-- cryptography AES-GCM documentation: https://cryptography.io/en/latest/hazmat/primitives/aead/
-- cryptography PBKDF2 documentation: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
-- Wireshark User's Guide: https://www.wireshark.org/docs/wsug_html_chunked/
-- NIST SP 800-38D (GCM): https://csrc.nist.gov/pubs/sp/800/38/d/final
+- Python hmac documentation: https://docs.python.org/3/library/hmac.html
+- Python hashlib documentation: https://docs.python.org/3/library/hashlib.html
+- Wireshark User Guide: https://www.wireshark.org/docs/wsug_html_chunked/
