@@ -125,10 +125,11 @@ def validate_packet(
         raise ProtocolError("Invalid session ID.")
     if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 1:
         raise ProtocolError("Invalid sequence number.")
-    if sequence != expected_sequence:
+    if sequence < expected_sequence:
         raise ProtocolError(
-            f"Sequence error: expected {expected_sequence}, received {sequence}."
+            f"Sequence replay/out-of-order error: expected at least {expected_sequence}, received {sequence}."
         )
+    missing_before = sequence - expected_sequence
     if not isinstance(message, str) or not message:
         raise ProtocolError("Invalid or empty message.")
     if len(message.encode("utf-8")) > MAX_MESSAGE_BYTES:
@@ -185,6 +186,7 @@ def validate_packet(
         "sender_id": sender_id,
         "session_id": session_id,
         "sequence_number": sequence,
+        "missing_before": missing_before,
         "timestamp_utc": packet["timestamp_utc"],
         "message": message,
         "crc32": calculated_crc,
