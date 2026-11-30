@@ -76,7 +76,7 @@ The sender calculates CRC32 from the UTF-8 message bytes and includes the 8-char
 CRC32 is designed to detect accidental corruption. It is not cryptographic authentication; HMAC provides protection against intentional packet modification.
 
 ### Sequence Numbers
-Each sender application session starts at sequence 1 and increases after each successful send. The receiver tracks the last accepted number for each sender/session and expects the next number. Duplicated, skipped or out-of-order messages are rejected and displayed.
+Each sender application session starts at sequence 1 and increases after each successful send. The receiver tracks the last accepted number for each sender/session and expects the next number. Duplicate or out-of-order messages are rejected. A forward sequence gap is accepted but explicitly displayed as the number of missing messages, so one rejected/lost packet does not block all later communication.
 
 ### Timestamps
 The sender attaches an ISO-8601 UTC timestamp. The receiver parses it and accepts only timestamps within a five-minute clock-skew window. Keep both computers' clocks synchronized for the demonstration.
@@ -242,7 +242,7 @@ Tests cover:
 3. Wrong shared secret rejection.
 4. Message modification / CRC mismatch.
 5. Metadata modification / HMAC failure.
-6. Incorrect sequence number rejection.
+6. Duplicate/out-of-order sequence rejection and sequence-gap reporting.
 7. Stale timestamp rejection.
 8. Empty message rejection.
 9. Too-short shared secret rejection.
