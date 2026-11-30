@@ -663,3 +663,12 @@ The presentation must demonstrate actual communication across two different netw
 ---
 
 **Repository:** https://github.com/manyusialphonce/Secure-Cross-Platform-Messenger
+
+## 10. Latest practical network lab record
+
+The latest hands-on test results, verified observations, incomplete VirtualBox adapter configuration, and remaining steps for the routed two-network demonstration are recorded in:
+
+- [Network Lab Execution Record](docs/NETWORK-LAB-EXECUTION-RECORD.md)
+
+**Current status:** the application message exchange and protocol checks were demonstrated successfully, but the recorded endpoints were on the same `192.168.1.0/24` subnet. Do not claim the two-different-networks requirement is complete until a message is successfully exchanged across two distinct routed subnets.
+
