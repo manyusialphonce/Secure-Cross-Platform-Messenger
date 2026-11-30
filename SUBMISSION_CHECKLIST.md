@@ -26,7 +26,8 @@ Tick an item only after you have actually verified it.
 - [ ] Wrong shared secret is rejected.
 - [ ] Modified message is rejected by CRC32.
 - [ ] Modified authenticated metadata is rejected by HMAC.
-- [ ] Duplicate / incorrect sequence is rejected.
+- [ ] Duplicate / out-of-order sequence is rejected.
+- [ ] Forward sequence gaps are detected and displayed.
 - [ ] Stale timestamp is rejected.
 - [ ] Empty message is rejected.
 
