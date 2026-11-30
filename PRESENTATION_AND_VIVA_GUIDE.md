@@ -87,7 +87,7 @@ No. The corrected assignment requires authentication and error detection, not en
 CRC32 may detect accidental message corruption; HMAC verification detects unauthorized modification of authenticated packet fields.
 
 **20. What happens if the sequence number is repeated?**  
-The receiver expects the next number for that sender/session and rejects a duplicate or out-of-order number.
+The receiver rejects duplicate or older numbers. If a higher number arrives after a gap, it accepts the packet and displays how many messages are missing.
 
 **21. Why is a shared secret not sent over the network?**  
 Sending it would expose the credential. Both endpoints use it locally to derive and verify the authentication code.
