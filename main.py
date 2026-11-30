@@ -1,293 +1,269 @@
-"""
-Secure Cross-Platform Messenger
-Python GUI + TCP sockets + AES-256-GCM authenticated encryption.
+"""GUI application: Authentication and Error Detection over two networks."""
+from __future__ import annotations
 
-Run on both computers:
-- Receiver: start listening.
-- Sender: enter receiver IP, shared password, and message; then send.
-Both computers need Python and the cryptography package installed.
-"""
-
-import base64
 import json
-import os
 import socket
 import struct
 import threading
 import tkinter as tk
-from tkinter import ttk, messagebox
+import uuid
+from tkinter import messagebox, ttk
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from cryptography.hazmat.primitives import hashes
+from protocol import (
+    MAX_MESSAGE_BYTES, ProtocolError, calculate_crc32, create_packet, validate_packet
+)
 
 DEFAULT_PORT = 50000
-MAX_PACKET_SIZE = 1_000_000
-PBKDF2_ITERATIONS = 600_000
-SALT_LENGTH = 16
-NONCE_LENGTH = 12
+MAX_PACKET_SIZE = 100_000
 
 
-def derive_key(password: str, salt: bytes) -> bytes:
-    """Derive a 256-bit AES key from the shared password and random salt."""
-    if len(password) < 8:
-        raise ValueError("Use a shared password of at least 8 characters.")
-    kdf = PBKDF2HMAC(
-        algorithm=hashes.SHA256(),
-        length=32,
-        salt=salt,
-        iterations=PBKDF2_ITERATIONS,
-    )
-    return kdf.derive(password.encode("utf-8"))
-
-
-def encrypt_message(plaintext: str, password: str) -> dict:
-    """Encrypt UTF-8 text with AES-256-GCM and return transport-safe fields."""
-    if not plaintext:
-        raise ValueError("Message cannot be empty.")
-    salt = os.urandom(SALT_LENGTH)
-    nonce = os.urandom(NONCE_LENGTH)
-    key = derive_key(password, salt)
-    ciphertext = AESGCM(key).encrypt(nonce, plaintext.encode("utf-8"), None)
-    return {
-        "version": 1,
-        "algorithm": "AES-256-GCM",
-        "kdf": "PBKDF2-HMAC-SHA256",
-        "iterations": PBKDF2_ITERATIONS,
-        "salt": base64.b64encode(salt).decode("ascii"),
-        "nonce": base64.b64encode(nonce).decode("ascii"),
-        "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
-    }
-
-
-def decrypt_message(payload: dict, password: str) -> str:
-    """Authenticate and decrypt the received encrypted payload."""
-    try:
-        if payload.get("version") != 1 or payload.get("algorithm") != "AES-256-GCM":
-            raise ValueError("Unsupported message format or encryption algorithm.")
-        salt = base64.b64decode(payload["salt"], validate=True)
-        nonce = base64.b64decode(payload["nonce"], validate=True)
-        ciphertext = base64.b64decode(payload["ciphertext"], validate=True)
-        if len(salt) != SALT_LENGTH or len(nonce) != NONCE_LENGTH:
-            raise ValueError("Invalid salt or nonce length.")
-        key = derive_key(password, salt)
-        plaintext = AESGCM(key).decrypt(nonce, ciphertext, None)
-        return plaintext.decode("utf-8")
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError(f"Invalid encrypted message: {exc}") from exc
-    except Exception as exc:
-        # cryptography raises InvalidTag for a wrong key or modified ciphertext.
-        raise ValueError("Decryption/authentication failed. Check the password or message integrity.") from exc
-
-
-def send_packet(sock: socket.socket, payload: dict) -> None:
-    """Send one JSON packet preceded by a 4-byte network-order length."""
-    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+def send_packet(sock: socket.socket, packet: dict) -> None:
+    raw = json.dumps(packet, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if not raw or len(raw) > MAX_PACKET_SIZE:
-        raise ValueError("Packet is empty or exceeds the maximum size.")
+        raise ValueError("Packet is empty or exceeds the maximum packet size.")
     sock.sendall(struct.pack("!I", len(raw)) + raw)
 
 
-def recv_exact(sock: socket.socket, size: int) -> bytes:
-    chunks = []
-    remaining = size
+def recv_exact(sock: socket.socket, length: int) -> bytes:
+    parts = []
+    remaining = length
     while remaining:
         chunk = sock.recv(remaining)
         if not chunk:
             raise ConnectionError("Connection closed before the full packet arrived.")
-        chunks.append(chunk)
+        parts.append(chunk)
         remaining -= len(chunk)
-    return b"".join(chunks)
+    return b"".join(parts)
 
 
 def receive_packet(sock: socket.socket) -> dict:
-    header = recv_exact(sock, 4)
-    size = struct.unpack("!I", header)[0]
-    if size < 1 or size > MAX_PACKET_SIZE:
+    length = struct.unpack("!I", recv_exact(sock, 4))[0]
+    if not 1 <= length <= MAX_PACKET_SIZE:
         raise ValueError("Invalid packet length.")
-    data = recv_exact(sock, size)
-    payload = json.loads(data.decode("utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("Invalid packet structure.")
-    return payload
+    packet = json.loads(recv_exact(sock, length).decode("utf-8"))
+    if not isinstance(packet, dict):
+        raise ValueError("Packet must contain a JSON object.")
+    return packet
 
 
-class MessengerApp:
-    def __init__(self, root):
+class NetworkAssignmentApp:
+    def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("Secure Messenger | AES-256-GCM")
-        self.root.geometry("820x700")
-        self.root.minsize(700, 600)
-        self.server = None
-        self.server_thread = None
-        self.latest_payload = None
+        self.root.title("Network Authentication & Error Detection")
+        self.root.geometry("940x760")
+        self.root.minsize(780, 650)
+        self.server: socket.socket | None = None
+        self.server_thread: threading.Thread | None = None
+        self.session_id = uuid.uuid4().hex
+        self.next_sequence = 1
+        self.received_sequences: dict[tuple[str, str], int] = {}
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
-    def _build_ui(self):
+    def _build_ui(self) -> None:
         style = ttk.Style()
         try:
             style.theme_use("clam")
         except tk.TclError:
             pass
 
-        header = ttk.Frame(self.root, padding=(18, 14))
+        header = ttk.Frame(self.root, padding=16)
         header.pack(fill="x")
-        ttk.Label(header, text="SECURE CROSS-PLATFORM MESSENGER",
-                  font=("Segoe UI", 17, "bold")).pack(anchor="w")
-        ttk.Label(header, text="Python GUI  |  TCP/IP  |  AES-256-GCM authenticated encryption",
-                  font=("Segoe UI", 9)).pack(anchor="w", pady=(4, 0))
+        ttk.Label(
+            header, text="AUTHENTICATION & ERROR DETECTION SYSTEM",
+            font=("Segoe UI", 17, "bold")
+        ).pack(anchor="w")
+        ttk.Label(
+            header,
+            text="Python GUI  |  TCP/IP  |  HMAC-SHA256  |  CRC32  |  Sequence Numbers  |  UTC Timestamps",
+            font=("Segoe UI", 9)
+        ).pack(anchor="w", pady=(5, 0))
 
-        self.tabs = ttk.Notebook(self.root)
-        self.tabs.pack(fill="both", expand=True, padx=16, pady=(0, 10))
-        self.sender_tab = ttk.Frame(self.tabs, padding=16)
-        self.receiver_tab = ttk.Frame(self.tabs, padding=16)
-        self.tabs.add(self.sender_tab, text="  Sender  ")
-        self.tabs.add(self.receiver_tab, text="  Receiver  ")
+        tabs = ttk.Notebook(self.root)
+        tabs.pack(fill="both", expand=True, padx=14, pady=(0, 12))
+        self.sender_tab = ttk.Frame(tabs, padding=15)
+        self.receiver_tab = ttk.Frame(tabs, padding=15)
+        tabs.add(self.sender_tab, text="  SENDER  ")
+        tabs.add(self.receiver_tab, text="  RECEIVER  ")
         self._build_sender()
         self._build_receiver()
 
-        footer = ttk.Label(self.root,
-            text="Educational demonstration. Use only on networks you own or are authorized to test.",
-            padding=(16, 4))
-        footer.pack(anchor="w")
+        ttk.Label(
+            self.root,
+            text="Lab prototype: use only networks and devices you own or are authorized to test.",
+            padding=(15, 3)
+        ).pack(anchor="w")
 
-    def _build_sender(self):
+    def _build_sender(self) -> None:
         f = self.sender_tab
-        ttk.Label(f, text="Send an encrypted message",
-                  font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        ttk.Label(f, text="Send a verified network message", font=("Segoe UI", 13, "bold")).pack(anchor="w")
 
-        ttk.Label(f, text="Receiver IP address").pack(anchor="w", pady=(14, 4))
+        grid = ttk.Frame(f)
+        grid.pack(fill="x", pady=(12, 4))
+        ttk.Label(grid, text="Receiver IP address").grid(row=0, column=0, sticky="w", padx=(0, 8), pady=5)
         self.receiver_ip = tk.StringVar(value="192.168.1.10")
-        ttk.Entry(f, textvariable=self.receiver_ip).pack(fill="x")
-
-        ttk.Label(f, text=f"Receiver TCP port (default {DEFAULT_PORT})").pack(anchor="w", pady=(10, 4))
+        ttk.Entry(grid, textvariable=self.receiver_ip, width=28).grid(row=0, column=1, sticky="ew", pady=5)
+        ttk.Label(grid, text="TCP port").grid(row=0, column=2, sticky="w", padx=(16, 8), pady=5)
         self.send_port = tk.StringVar(value=str(DEFAULT_PORT))
-        ttk.Entry(f, textvariable=self.send_port).pack(fill="x")
+        ttk.Entry(grid, textvariable=self.send_port, width=10).grid(row=0, column=3, sticky="w", pady=5)
+        ttk.Label(grid, text="Sender ID").grid(row=1, column=0, sticky="w", padx=(0, 8), pady=5)
+        self.sender_id = tk.StringVar(value="Student-Sender")
+        ttk.Entry(grid, textvariable=self.sender_id).grid(row=1, column=1, sticky="ew", pady=5)
+        ttk.Label(grid, text="Sequence number").grid(row=1, column=2, sticky="w", padx=(16, 8), pady=5)
+        self.sequence_display = tk.StringVar(value="1")
+        ttk.Entry(grid, textvariable=self.sequence_display, state="readonly", width=10).grid(row=1, column=3, sticky="w", pady=5)
+        grid.columnconfigure(1, weight=1)
 
-        ttk.Label(f, text="Message to send").pack(anchor="w", pady=(12, 4))
-        self.message_box = tk.Text(f, height=8, wrap="word", font=("Segoe UI", 10))
+        ttk.Label(f, text="Message").pack(anchor="w", pady=(10, 4))
+        self.message_box = tk.Text(f, height=7, wrap="word", font=("Segoe UI", 10))
         self.message_box.pack(fill="both", expand=True)
 
-        ttk.Label(f, text="Shared password (same password on receiver)").pack(anchor="w", pady=(12, 4))
-        self.send_password = tk.StringVar()
-        ttk.Entry(f, textvariable=self.send_password, show="*").pack(fill="x")
+        ttk.Label(f, text="Shared authentication secret (same secret on receiver; minimum 12 characters)").pack(anchor="w", pady=(10, 4))
+        self.sender_secret = tk.StringVar()
+        ttk.Entry(f, textvariable=self.sender_secret, show="*").pack(fill="x")
 
-        ttk.Button(f, text="Encrypt and Send", command=self.send_message).pack(anchor="e", pady=14)
-        self.send_status = tk.StringVar(value="Enter receiver IP, message and shared password.")
-        ttk.Label(f, textvariable=self.send_status, wraplength=700).pack(anchor="w")
+        ttk.Button(f, text="Calculate CRC32 and Authenticate + Send", command=self.send_message).pack(anchor="e", pady=12)
+        self.sender_crc = tk.StringVar(value="CRC32: waiting for message")
+        ttk.Label(f, textvariable=self.sender_crc, wraplength=800).pack(anchor="w")
+        self.sender_status = tk.StringVar(value="Enter destination, message and shared secret.")
+        ttk.Label(f, textvariable=self.sender_status, wraplength=800).pack(anchor="w", pady=(5, 0))
+        ttk.Label(
+            f, text=f"Session ID: {self.session_id}", foreground="#555555"
+        ).pack(anchor="w", pady=(8, 0))
 
-    def _build_receiver(self):
+    def _build_receiver(self) -> None:
         f = self.receiver_tab
-        ttk.Label(f, text="Receive and decrypt a message",
-                  font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        ttk.Label(f, text="Receive, authenticate and detect errors", font=("Segoe UI", 13, "bold")).pack(anchor="w")
 
-        ttk.Label(f, text=f"Listening TCP port (default {DEFAULT_PORT})").pack(anchor="w", pady=(14, 4))
+        row = ttk.Frame(f)
+        row.pack(fill="x", pady=(12, 6))
+        ttk.Label(row, text="Listening TCP port").pack(side="left")
         self.listen_port = tk.StringVar(value=str(DEFAULT_PORT))
-        ttk.Entry(f, textvariable=self.listen_port).pack(fill="x")
+        ttk.Entry(row, textvariable=self.listen_port, width=10).pack(side="left", padx=8)
+        self.listen_button = ttk.Button(row, text="Start Listening", command=self.start_server)
+        self.listen_button.pack(side="left")
+        self.receiver_status = tk.StringVar(value="Server stopped.")
+        ttk.Label(f, textvariable=self.receiver_status, wraplength=820).pack(anchor="w", pady=(4, 8))
 
-        self.listen_button = ttk.Button(f, text="Start Listening", command=self.start_server)
-        self.listen_button.pack(anchor="w", pady=10)
-        self.receive_status = tk.StringVar(value="Server is stopped.")
-        ttk.Label(f, textvariable=self.receive_status, wraplength=700).pack(anchor="w")
+        ttk.Label(f, text="Shared authentication secret").pack(anchor="w", pady=(5, 4))
+        self.receiver_secret = tk.StringVar()
+        ttk.Entry(f, textvariable=self.receiver_secret, show="*").pack(fill="x")
+        ttk.Label(
+            f, text="Enter the same secret used by the sender. It is never transmitted.",
+            foreground="#555555"
+        ).pack(anchor="w", pady=(3, 8))
 
-        ttk.Label(f, text="Received encrypted packet (Base64 ciphertext)").pack(anchor="w", pady=(14, 4))
-        self.cipher_box = tk.Text(f, height=7, wrap="word", font=("Consolas", 9), state="disabled")
-        self.cipher_box.pack(fill="both", expand=True)
+        ttk.Label(f, text="Received message and verification results").pack(anchor="w", pady=(6, 4))
+        self.receive_log = tk.Text(f, height=19, wrap="word", font=("Consolas", 9), state="disabled")
+        self.receive_log.pack(fill="both", expand=True)
 
-        ttk.Label(f, text="Shared password").pack(anchor="w", pady=(12, 4))
-        self.receive_password = tk.StringVar()
-        ttk.Entry(f, textvariable=self.receive_password, show="*").pack(fill="x")
-        ttk.Button(f, text="Authenticate and Decrypt", command=self.decrypt_received).pack(anchor="e", pady=12)
-
-        ttk.Label(f, text="Decrypted original message").pack(anchor="w", pady=(2, 4))
-        self.plain_box = tk.Text(f, height=5, wrap="word", font=("Segoe UI", 10), state="disabled")
-        self.plain_box.pack(fill="both", expand=True)
-
-    def send_message(self):
+    def send_message(self) -> None:
         message = self.message_box.get("1.0", "end-1c")
-        password = self.send_password.get()
+        secret = self.sender_secret.get()
         host = self.receiver_ip.get().strip()
+        sender_id = self.sender_id.get().strip()
         try:
-            if not message.strip():
-                raise ValueError("Please enter a message.")
-            if len(password) < 8:
-                raise ValueError("Shared password must contain at least 8 characters.")
             port = int(self.send_port.get())
+            if not host:
+                raise ProtocolError("Receiver IP address is required.")
             if not 1 <= port <= 65535:
-                raise ValueError("Port must be between 1 and 65535.")
+                raise ProtocolError("TCP port must be between 1 and 65535.")
+            if len(secret) < 12:
+                raise ProtocolError("Shared secret must contain at least 12 characters.")
+            if not sender_id:
+                raise ProtocolError("Sender ID is required.")
 
-            payload = encrypt_message(message, password)
+            packet = create_packet(
+                message, secret, sender_id, self.next_sequence, self.session_id
+            )
+            self.sender_crc.set(f"CRC32 code: {packet['crc32']}")
             with socket.create_connection((host, port), timeout=10) as sock:
-                send_packet(sock, payload)
-            self.send_status.set("Encrypted packet sent successfully.")
-            messagebox.showinfo("Sent", "The encrypted message was sent.")
-        except (ValueError, OSError, ConnectionError) as exc:
-            self.send_status.set(f"Send failed: {exc}")
-            messagebox.showerror("Send error", str(exc))
+                send_packet(sock, packet)
 
-    def start_server(self):
+            sent_sequence = self.next_sequence
+            self.next_sequence += 1
+            self.sequence_display.set(str(self.next_sequence))
+            self.sender_status.set(
+                f"Sent successfully. Sequence number {sent_sequence}; "
+                f"timestamp {packet['timestamp_utc']}."
+            )
+            messagebox.showinfo("Message sent", f"Message {sent_sequence} sent with CRC32 and HMAC-SHA256.")
+        except (ValueError, OSError, ConnectionError) as exc:
+            self.sender_status.set(f"Send failed: {exc}")
+            messagebox.showerror("Sender error", str(exc))
+
+    def start_server(self) -> None:
         if self.server is not None:
             return
         try:
             port = int(self.listen_port.get())
             if not 1 <= port <= 65535:
-                raise ValueError("Port must be between 1 and 65535.")
+                raise ValueError("TCP port must be between 1 and 65535.")
             server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             server.bind(("0.0.0.0", port))
-            server.listen(5)
+            server.listen(10)
+            server.settimeout(1.0)
             self.server = server
             self.listen_button.configure(state="disabled")
-            self.receive_status.set(f"Listening on TCP port {port}. Waiting for a sender...")
+            self.receiver_status.set(f"Listening on all IPv4 interfaces, TCP port {port}.")
             self.server_thread = threading.Thread(target=self._server_loop, daemon=True)
             self.server_thread.start()
         except (ValueError, OSError) as exc:
             messagebox.showerror("Receiver error", str(exc))
 
-    def _server_loop(self):
+    def _server_loop(self) -> None:
         while self.server is not None:
             try:
                 conn, address = self.server.accept()
                 with conn:
-                    conn.settimeout(15)
-                    payload = receive_packet(conn)
-                self.root.after(0, self._display_payload, payload, address[0])
+                    conn.settimeout(10)
+                    packet = receive_packet(conn)
+                self.root.after(0, self._process_packet, packet, address[0])
+            except socket.timeout:
+                continue
             except OSError:
                 break
             except Exception as exc:
-                self.root.after(0, self.receive_status.set, f"Receive error: {exc}")
+                self.root.after(0, self._append_log, f"REJECTED PACKET: {exc}\n{'-' * 65}\n")
 
-    def _display_payload(self, payload, sender_ip):
-        required = {"version", "algorithm", "kdf", "iterations", "salt", "nonce", "ciphertext"}
-        if not required.issubset(payload):
-            self.receive_status.set("Rejected packet: required encryption fields are missing.")
-            return
-        self.latest_payload = payload
-        self.cipher_box.configure(state="normal")
-        self.cipher_box.delete("1.0", "end")
-        self.cipher_box.insert("1.0", payload["ciphertext"])
-        self.cipher_box.configure(state="disabled")
-        self.receive_status.set(f"Encrypted message received from {sender_ip}. Enter the shared password.")
-
-    def decrypt_received(self):
-        if self.latest_payload is None:
-            messagebox.showwarning("No message", "Start listening and receive a message first.")
-            return
+    def _process_packet(self, packet: dict, sender_ip: str) -> None:
+        sender = packet.get("sender_id", "unknown")
+        session = packet.get("session_id", "unknown")
+        key = (str(sender), str(session))
+        expected = self.received_sequences.get(key, 0) + 1
         try:
-            plaintext = decrypt_message(self.latest_payload, self.receive_password.get())
-            self.plain_box.configure(state="normal")
-            self.plain_box.delete("1.0", "end")
-            self.plain_box.insert("1.0", plaintext)
-            self.plain_box.configure(state="disabled")
-            self.receive_status.set("Decryption and authentication successful.")
-        except ValueError as exc:
-            self.plain_box.configure(state="normal")
-            self.plain_box.delete("1.0", "end")
-            self.plain_box.configure(state="disabled")
-            messagebox.showerror("Decryption failed", str(exc))
+            result = validate_packet(packet, self.receiver_secret.get(), expected)
+            self.received_sequences[key] = result["sequence_number"]
+            record = (
+                f"STATUS: ACCEPTED  |  HMAC AUTHENTICATION: {result['hmac_status']}\n"
+                f"CRC32 ERROR DETECTION: {result['crc_status']}\n"
+                f"SENDER ID: {result['sender_id']}  |  SOURCE IP: {sender_ip}\n"
+                f"SESSION ID: {result['session_id']}\n"
+                f"SEQUENCE NUMBER: {result['sequence_number']}\n"
+                f"TIMESTAMP (UTC): {result['timestamp_utc']}\n"
+                f"ERROR DETECTION CODE (CRC32): {result['crc32']}\n"
+                f"RECEIVED MESSAGE: {result['message']}\n"
+                f"{'-' * 75}\n"
+            )
+            self.receiver_status.set(
+                f"Accepted message {result['sequence_number']} from {sender} ({sender_ip})."
+            )
+            self._append_log(record)
+        except ProtocolError as exc:
+            self.receiver_status.set(f"Rejected message from {sender_ip}: {exc}")
+            self._append_log(
+                f"STATUS: REJECTED  |  SOURCE IP: {sender_ip}\n"
+                f"REASON: {exc}\n{'-' * 75}\n"
+            )
 
-    def close(self):
+    def _append_log(self, text: str) -> None:
+        self.receive_log.configure(state="normal")
+        self.receive_log.insert("end", text)
+        self.receive_log.see("end")
+        self.receive_log.configure(state="disabled")
+
+    def close(self) -> None:
         if self.server is not None:
             try:
                 self.server.close()
@@ -298,6 +274,6 @@ class MessengerApp:
 
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    app = MessengerApp(root)
-    root.mainloop()
+    window = tk.Tk()
+    app = NetworkAssignmentApp(window)
+    window.mainloop()
