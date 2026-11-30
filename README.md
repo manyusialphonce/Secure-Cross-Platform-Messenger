@@ -104,42 +104,306 @@ No third-party Python packages are required.
 - `PRESENTATION_AND_VIVA_GUIDE.md` — presentation plan and oral questions.
 - `SUBMISSION_CHECKLIST.md` — verification checklist.
 
-## 6. Complete installation and running guide
+## 6. Complete installation and setup — Windows and Linux
 
-For detailed, step-by-step instructions covering Windows PowerShell, Ubuntu, Debian, Kali Linux, Fedora, Arch/Manjaro, PyCharm, virtual environments, firewall configuration, two-network connectivity, Sender/Receiver operation, Wireshark and troubleshooting, see **[RUNNING_GUIDE.md](RUNNING_GUIDE.md)**.
+This section contains the full setup procedure in this README. Follow the operating-system instructions for **both computers**. Computer A will be the Sender and Computer B will be the Receiver.
 
-## 7. Quick setup reference
+### 6.1 Download the project
 
-## 7. Setup in PyCharm
+Repository: https://github.com/manyusialphonce/Secure-Cross-Platform-Messenger
 
-### Windows PowerShell
-```powershell
-py --version
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m tkinter
-python -m unittest -v
-python main.py
+**Option A — Download ZIP (no Git required)**
+
+1. Open the repository link in a browser.
+2. Click **Code → Download ZIP**.
+3. Extract the ZIP archive.
+4. Open the extracted `Secure-Cross-Platform-Messenger` folder.
+5. Confirm that `main.py`, `protocol.py` and `test_protocol.py` are visible.
+6. Repeat these steps on the second computer.
+
+**Option B — Clone with Git**
+
+Open PowerShell on Windows or Terminal on Linux:
+
+```bash
+git clone https://github.com/manyusialphonce/Secure-Cross-Platform-Messenger.git
+cd Secure-Cross-Platform-Messenger
 ```
 
-If activation is blocked, run the environment interpreter directly:
+If Git is not installed, use the ZIP method or install Git from its official distribution.
+
+### 6.2 Windows 10/11 — PowerShell
+
+Follow these steps on each Windows computer.
+
+**Step 1 — Open PowerShell in the project directory**
+
+Open the extracted project folder in File Explorer, click the address bar, type `powershell`, then press Enter.
+
+Alternatively, navigate to the actual folder path:
+
 ```powershell
+cd "$HOME\Downloads\Secure-Cross-Platform-Messenger"
+```
+
+**Step 2 — Check Python**
+
+```powershell
+py --version
+```
+
+If `py` is unavailable, try:
+
+```powershell
+python --version
+```
+
+Install Python 3.10 or later from https://www.python.org/downloads/ if neither command works. During installation, enable **Add Python to PATH**, then close and reopen PowerShell.
+
+**Step 3 — Create a virtual environment**
+
+```powershell
+py -m venv .venv
+```
+
+**Step 4 — Activate it**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, do not change the machine-wide execution policy just for this project. Run the virtual environment interpreter directly:
+
+```powershell
+.\.venv\Scripts\python.exe --version
 .\.venv\Scripts\python.exe -m unittest -v
 .\.venv\Scripts\python.exe main.py
 ```
 
-### Ubuntu / Kali Linux
+When activation succeeds, the prompt normally shows `(.venv)`.
+
+**Step 5 — Check Tkinter GUI support**
+
+```powershell
+python -m tkinter
+```
+
+A small Tk window should open. Close it. If Tkinter is missing, repair/reinstall Python with Tcl/Tk support.
+
+**Step 6 — Install requirements**
+
+```powershell
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+This project uses the Python standard library; no third-party application packages are required.
+
+**Step 7 — Run automated tests**
+
+```powershell
+python -m unittest -v
+```
+
+Check the real output. A successful run ends with `OK`. Do not report tests as passed until you have executed the command and seen the result.
+
+**Step 8 — Start the GUI**
+
+```powershell
+python main.py
+```
+
+The application window should open with **Sender** and **Receiver** tabs. Keep PowerShell open while running the application.
+
+### 6.3 Ubuntu Linux
+
+Follow these steps on each Ubuntu computer.
+
+**Step 1 — Open Terminal in the project directory**
+
+Open the extracted folder in the file manager, right-click an empty area and select **Open in Terminal** (wording may vary). Or navigate to the actual path, for example:
+
+```bash
+cd ~/Downloads/Secure-Cross-Platform-Messenger
+```
+
+**Step 2 — Update package information**
+
+```bash
+sudo apt update
+```
+
+**Step 3 — Install Python, venv, pip and Tkinter**
+
+```bash
+sudo apt install -y python3 python3-venv python3-pip python3-tk
+```
+
+**Step 4 — Verify Python and Tkinter**
+
 ```bash
 python3 --version
+python3 -m tkinter
+```
+
+A small Tk test window should appear. Close it.
+
+**Step 5 — Create and activate the virtual environment**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+The terminal prompt normally shows `(.venv)`.
+
+**Step 6 — Install requirements**
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+No third-party application packages are expected.
+
+**Step 7 — Run automated tests**
+
+```bash
+python -m unittest -v
+```
+
+Inspect the actual result; a successful run ends with `OK`.
+
+**Step 8 — Launch the GUI**
+
+```bash
+python main.py
+```
+
+The Sender/Receiver desktop window should appear. Keep Terminal open while the program is running.
+
+### 6.4 Other Linux distributions
+
+The program requires Python 3, virtual-environment support, Tkinter and a graphical desktop session. Package names vary by distribution.
+
+**Debian**
+
+```bash
 sudo apt update
-sudo apt install -y python3 python3-venv python3-tk
+sudo apt install -y python3 python3-venv python3-pip python3-tk
+```
+
+**Linux Mint**
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip python3-tk
+```
+
+**Kali Linux**
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip python3-tk
+```
+
+**Fedora**
+
+```bash
+sudo dnf install -y python3 python3-pip python3-tkinter
+```
+
+**Arch Linux / Manjaro**
+
+```bash
+sudo pacman -Syu
+sudo pacman -S --needed python tk
+```
+
+After installing the packages for your distribution, open Terminal in the repository directory and run:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m unittest -v
 python main.py
 ```
 
-Open the repository folder in PyCharm and select the virtual environment interpreter. Repeat setup independently on each computer. Do not copy a Windows virtual environment to Linux or vice versa.
+On distributions where only `python3` is available, use `python3` for commands outside the activated environment. If the system has no graphical desktop session, Tkinter cannot show its normal desktop window in that terminal; use a graphical desktop session.
+
+### 6.5 Run with PyCharm (Windows or Linux)
+
+PyCharm is an IDE; Python and Tkinter must still be installed on the operating system.
+
+1. Install and open PyCharm.
+2. Select **Open** and choose the repository folder containing `main.py`.
+3. Wait for indexing to finish.
+4. Open **File → Settings → Project → Python Interpreter** (menu labels may differ slightly by PyCharm version).
+5. Choose **Add Interpreter → Add Local Interpreter → Virtualenv**, or select an existing interpreter.
+6. Select the project's virtual environment:
+   - Windows: `.venv\Scripts\python.exe`
+   - Linux: `.venv/bin/python`
+7. Apply the selection.
+8. Open the PyCharm Terminal and run:
+
+```bash
+python -m unittest -v
+python main.py
+```
+
+You can also right-click `main.py` in the Project panel and select **Run 'main'**. If the GUI does not open, inspect the Run console and verify the selected interpreter.
+
+**Important:** Create a separate virtual environment on each computer. Never copy a Windows `.venv` directory to Linux or copy a Linux `.venv` to Windows.
+
+### 6.6 Quick command reference
+
+**Windows PowerShell**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m unittest -v
+python main.py
+```
+
+If activation is blocked:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest -v
+.\.venv\Scripts\python.exe main.py
+```
+
+**Ubuntu / Debian / Kali**
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip python3-tk
+python3 -m venv .venv
+source .venv/bin/activate
+python -m unittest -v
+python main.py
+```
+
+**Fedora**
+
+```bash
+sudo dnf install -y python3 python3-pip python3-tkinter
+python3 -m venv .venv
+source .venv/bin/activate
+python -m unittest -v
+python main.py
+```
+
+**Arch Linux / Manjaro**
+
+```bash
+sudo pacman -Syu
+sudo pacman -S --needed python tk
+python -m venv .venv
+source .venv/bin/activate
+python -m unittest -v
+python main.py
+```
 
 ## 7. Running the application
 
