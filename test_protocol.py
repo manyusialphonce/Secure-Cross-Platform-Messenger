@@ -49,6 +49,22 @@ class NetworkProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, "Sequence error"):
             validate_packet(self.packet, self.secret, expected_sequence=2)
 
+    def test_sequence_gap_is_detected_and_reported(self):
+        skipped = create_packet(
+            "Message after a missing sequence",
+            self.secret,
+            "Sender-A",
+            3,
+            "test-session"
+        )
+        result = validate_packet(skipped, self.secret, expected_sequence=2)
+        self.assertEqual(result["sequence_number"], 3)
+        self.assertEqual(result["missing_before"], 1)
+
+    def test_duplicate_or_old_sequence_is_rejected(self):
+        with self.assertRaisesRegex(ProtocolError, "replay/out-of-order"):
+            validate_packet(self.packet, self.secret, expected_sequence=2)
+
     def test_stale_timestamp_is_rejected(self):
         old = dict(self.packet)
         old["timestamp_utc"] = (datetime.now(timezone.utc) - timedelta(minutes=20)).isoformat()
