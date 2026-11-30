@@ -10,6 +10,7 @@ Both computers need Python and the cryptography package installed.
 
 import base64
 import json
+import os
 import socket
 import struct
 import threading
@@ -44,8 +45,8 @@ def encrypt_message(plaintext: str, password: str) -> dict:
     """Encrypt UTF-8 text with AES-256-GCM and return transport-safe fields."""
     if not plaintext:
         raise ValueError("Message cannot be empty.")
-    salt = AESGCM.generate_key(bit_length=128)  # 16 cryptographically random bytes
-    nonce = __import__("os").urandom(NONCE_LENGTH)
+    salt = os.urandom(SALT_LENGTH)
+    nonce = os.urandom(NONCE_LENGTH)
     key = derive_key(password, salt)
     ciphertext = AESGCM(key).encrypt(nonce, plaintext.encode("utf-8"), None)
     return {
