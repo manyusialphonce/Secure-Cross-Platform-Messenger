@@ -99,7 +99,7 @@ def validate_packet(
     now: datetime | None = None,
     max_clock_skew_seconds: int = MAX_CLOCK_SKEW_SECONDS,
 ) -> dict[str, Any]:
-    """Validate structure, CRC, HMAC, timestamp and exact sequence order."""
+    """Validate structure, CRC, HMAC, timestamp and sequence ordering."""
     if not isinstance(packet, dict):
         raise ProtocolError("Packet must be a JSON object.")
 
@@ -127,7 +127,7 @@ def validate_packet(
         raise ProtocolError("Invalid sequence number.")
     if sequence < expected_sequence:
         raise ProtocolError(
-            f"Sequence replay/out-of-order error: expected at least {expected_sequence}, received {sequence}."
+            f"Sequence error (replay/out-of-order): expected at least {expected_sequence}, received {sequence}."
         )
     missing_before = sequence - expected_sequence
     if not isinstance(message, str) or not message:
