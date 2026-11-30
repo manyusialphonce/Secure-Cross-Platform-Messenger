@@ -68,7 +68,7 @@ Network B — Computer B (Receiver)
 ### Authentication — HMAC-SHA256
 Sender and receiver independently enter the same shared secret. The secret is never sent over the network. The application derives an authentication key using PBKDF2-HMAC-SHA256 with a random salt and signs the packet fields using HMAC-SHA256. The receiver recomputes the HMAC and compares it using a constant-time comparison.
 
-This demonstrates possession of the shared secret. It is not a full user-account system or certificate-based identity infrastructure.
+This demonstrates possession of the shared secret. It is not a full user-account system or certificate-based identity infrastructure. It is **message authentication**, not username/password login authentication. If the lecturer's marking rubric specifically requires users to log in with accounts, confirm that distinction with the lecturer before submission.
 
 ### Error Detection Code — CRC32
 The sender calculates CRC32 from the UTF-8 message bytes and includes the 8-character hexadecimal code in the packet. The receiver calculates CRC32 again and compares the values. A mismatch causes rejection.
@@ -76,7 +76,7 @@ The sender calculates CRC32 from the UTF-8 message bytes and includes the 8-char
 CRC32 is designed to detect accidental corruption. It is not cryptographic authentication; HMAC provides protection against intentional packet modification.
 
 ### Sequence Numbers
-Each sender application session starts at sequence 1 and increases after each successful send. The receiver tracks the last accepted number for each sender/session and expects the next number. Duplicate or out-of-order messages are rejected. A forward sequence gap is accepted but explicitly displayed as the number of missing messages, so one rejected/lost packet does not block all later communication.
+Each sender application session starts at sequence 1 and increases after each successful send. The receiver tracks the last accepted number for each sender/session and expects the next number. Duplicate or out-of-order messages are rejected. A forward sequence gap is accepted but explicitly displayed as the number of missing messages, so one rejected/lost packet does not block all later communication. These are **application-level message sequence numbers** created by this program. Wireshark also shows TCP segment sequence numbers at the transport layer; they are different counters serving different purposes. For the assignment's displayed message sequence number, use the value shown in the GUI / JSON `sequence_number` field.
 
 ### Timestamps
 The sender attaches an ISO-8601 UTC timestamp. The receiver parses it and accepts only timestamps within a five-minute clock-skew window. Keep both computers' clocks synchronized for the demonstration.
