@@ -104,7 +104,13 @@ No third-party Python packages are required.
 - `PRESENTATION_AND_VIVA_GUIDE.md` — presentation plan and oral questions.
 - `SUBMISSION_CHECKLIST.md` — verification checklist.
 
-## 6. Setup in PyCharm
+## 6. Complete installation and running guide
+
+For detailed, step-by-step instructions covering Windows PowerShell, Ubuntu, Debian, Kali Linux, Fedora, Arch/Manjaro, PyCharm, virtual environments, firewall configuration, two-network connectivity, Sender/Receiver operation, Wireshark and troubleshooting, see **[RUNNING_GUIDE.md](RUNNING_GUIDE.md)**.
+
+## 7. Quick setup reference
+
+## 7. Setup in PyCharm
 
 ### Windows PowerShell
 ```powershell
