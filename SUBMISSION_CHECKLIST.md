@@ -1,66 +1,62 @@
-# Final Submission and Verification Checklist
+# Corrected Assignment — Submission Checklist
 
-Use this list before submitting or presenting. Tick an item only after personally verifying it.
+Tick an item only after you have actually verified it.
 
-## Assignment and environment
-- [ ] Lecturer's final rubric checked, including whether substitution/transposition is still mandatory.
-- [ ] Two physical/virtual computers available.
-- [ ] Two different operating systems selected and recorded.
-- [ ] Python version recorded on both systems.
-- [ ] PyCharm project opens on both systems.
-- [ ] Separate virtual environment created on each OS.
-- [ ] Dependencies installed from requirements.txt on both systems.
-- [ ] Tkinter GUI launches on both systems.
+## Assignment requirements
+- [ ] Corrected lecturer announcement is the assignment used.
+- [ ] Python application launches.
+- [ ] Tkinter GUI has Sender and Receiver.
+- [ ] Authentication using HMAC-SHA256 works.
+- [ ] CRC32 error-detection code is generated and displayed.
+- [ ] Sequence number is generated and displayed.
+- [ ] Timestamp is generated and displayed.
+- [ ] Receiver validates HMAC, CRC32, sequence and timestamp.
+- [ ] Accepted and rejected packets are clearly shown.
 
-## Application behaviour
-- [ ] Receiver can start listening on TCP 50000.
-- [ ] Sender can connect using receiver's LAN IPv4 address.
-- [ ] Message is encrypted before transmission.
-- [ ] Receiver gets ciphertext.
-- [ ] Correct shared password decrypts original message.
-- [ ] Wrong password is rejected.
-- [ ] Tampered ciphertext is rejected.
+## Two-network demonstration
+- [ ] Two computers / devices are available.
+- [ ] Sender and receiver are on different IP subnets.
+- [ ] Router or approved VPN provides a route between networks.
+- [ ] Sender can reach receiver IP and TCP port 50000.
+- [ ] Firewall allows only the trusted lab source/network.
+- [ ] Actual network addresses and topology are recorded.
+- [ ] Successful cross-network message exchange is demonstrated.
+
+## Negative tests
+- [ ] Wrong shared secret is rejected.
+- [ ] Modified message is rejected by CRC32.
+- [ ] Modified authenticated metadata is rejected by HMAC.
+- [ ] Duplicate / incorrect sequence is rejected.
+- [ ] Stale timestamp is rejected.
 - [ ] Empty message is rejected.
-- [ ] Connection error is handled when receiver is unavailable.
 
-## Cross-platform network demonstration
-- [ ] Both computers are on a reachable private lab network.
-- [ ] Receiver IP address verified.
-- [ ] Firewall rule is limited to trusted/private network.
-- [ ] Windows-to-Linux or Linux-to-Windows message successfully exchanged.
-- [ ] Actual OS versions and test date recorded.
-
-## Wireshark
-- [ ] Correct Wi-Fi/Ethernet interface selected.
-- [ ] Capture started before message transmission.
-- [ ] Display filter tcp.port == 50000 applied.
-- [ ] Test phrase sent.
+## Wireshark evidence
+- [ ] Capture started on the correct interface.
+- [ ] Display filter `tcp.port == 50000` applied.
+- [ ] TCP conversation located.
 - [ ] Follow TCP Stream inspected.
-- [ ] Ciphertext and metadata identified.
-- [ ] Plaintext phrase confirmed absent from captured encrypted application payload.
-- [ ] Visible metadata (IP, port, sizes, timing) explained.
-- [ ] Capture file and screenshots saved.
+- [ ] Sender ID, sequence number, timestamp, CRC32 and HMAC fields identified.
+- [ ] Explain that message body is visible because encryption is not required by this corrected assignment.
+- [ ] Screenshots saved and reviewed for secrets/private information.
 
-## Tests and documentation
-- [ ] Run python -m unittest -v.
+## Code and documentation
+- [ ] Run `python -m unittest -v`.
 - [ ] Actual test output saved.
-- [ ] Manual integration test matrix completed.
-- [ ] Project report completed with real results.
-- [ ] Architecture and crypto workflow understood.
-- [ ] Presentation flow rehearsed.
-- [ ] Viva questions rehearsed.
-- [ ] No passwords or secret keys committed to GitHub.
-- [ ] Limitations and future improvements clearly stated.
+- [ ] README setup steps followed on both computers.
+- [ ] Report completed with actual topology, results and screenshots.
+- [ ] Presentation rehearsed.
+- [ ] Viva questions reviewed.
+- [ ] No shared secret committed to GitHub.
 
-## Evidence file suggestions
-Create a local folder named evidence/ and store:
-- environment_versions.txt
-- automated_test_output.txt
-- sender_before_send.png
-- receiver_ciphertext.png
-- receiver_decrypted.png
-- wireshark_packet_list.png
-- wireshark_tcp_stream.png
-- optional_capture.pcapng
+## Suggested evidence folder
+Create a local `evidence/` folder:
+- `python_version_sender.txt`
+- `python_version_receiver.txt`
+- `unit_test_output.txt`
+- `network_topology.png`
+- `sender_gui.png`
+- `receiver_verification.png`
+- `wireshark_packets.png`
+- `wireshark_tcp_stream.png`
 
-Do not upload captures or screenshots containing sensitive personal/network information to a public repository without reviewing and sanitizing them.
+Do not fabricate screenshots or test results. Do not publish shared secrets or sensitive network details.
