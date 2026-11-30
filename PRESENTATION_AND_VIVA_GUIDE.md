@@ -1,119 +1,106 @@
 # Presentation and Viva Guide
+## Network Authentication and Error Detection System
 
-## Suggested 8–10 minute presentation
+Suggested duration: 8–10 minutes. Use actual screenshots and a live demonstration. Do not claim a test passed unless you performed it.
 
-### 1. Introduction (1 minute)
-"This project demonstrates secure message transmission between two computers running different operating systems. The sender encrypts the message before transmission. The receiver authenticates and decrypts it. Wireshark is used to inspect the network traffic."
+## 1. Presentation sequence
 
-### 2. Objectives and requirements (1 minute)
-Explain the Python GUI, sender/receiver, encryption/decryption, two operating systems, TCP network communication and Wireshark.
+1. **Title and assignment (30 sec):** State the corrected assignment: Authentication and Error Detection across two different networks.
+2. **Problem and objectives (1 min):** Explain why a receiver needs to verify the sender, detect corruption, identify message order and know when a message was sent.
+3. **Architecture (1 min):** Show Network A / Sender → router or authorized VPN → Network B / Receiver.
+4. **Technologies (1 min):** Python, Tkinter, TCP/IP, HMAC-SHA256, PBKDF2, CRC32, UTC timestamps and Wireshark.
+5. **Live GUI demonstration (2 min):** Start receiver, send message, show sequence, CRC32 and timestamp, then show receiver validation.
+6. **Wireshark (1–2 min):** Apply `tcp.port == 50000`, inspect the TCP conversation and Follow TCP Stream.
+7. **Tests and limitations (1 min):** Show actual unit-test output and explain plaintext visibility / lack of encryption.
+8. **Conclusion (30 sec):** Recap the three required displayed fields and authentication/error-detection results.
 
-### 3. Architecture and cryptography (2 minutes)
-Explain the flow:
-1. Sender enters plaintext and a shared passphrase.
-2. PBKDF2-HMAC-SHA256 derives a 256-bit key using a random salt.
-3. AES-256-GCM encrypts and authenticates the message with a fresh nonce.
-4. Salt, nonce and ciphertext are encoded in a JSON payload.
-5. TCP sends the payload to the receiver.
-6. Receiver enters the same passphrase, derives the same key, authenticates and decrypts.
-7. Plaintext is displayed only if authentication succeeds.
+## 2. Live demonstration checklist
 
-### 4. Live cross-platform demonstration (2–3 minutes)
-1. Identify Computer A and its OS.
-2. Identify Computer B and its OS.
-3. Start Receiver on Computer B.
-4. State receiver IP and TCP port 50000.
-5. Start Sender on Computer A.
-6. Send a unique demo phrase.
-7. Enter the same shared passphrase on the receiver and decrypt.
-8. Demonstrate wrong-password rejection.
-Never show the shared password on screen or in screenshots.
+- Show the sender and receiver are on different IP subnets.
+- Show the router/routed path or approved VPN between them.
+- Start Receiver and enter the shared secret.
+- Start Wireshark capture.
+- Send a test message from Sender.
+- Show CRC32 and sequence number at Sender.
+- Show HMAC accepted, CRC32 valid, sequence number, timestamp and message at Receiver.
+- Inspect TCP/50000 in Wireshark and Follow TCP Stream.
+- Explain that the message body is visible because encryption is not part of the corrected assignment.
+- Show actual automated test output.
 
-### 5. Wireshark demonstration (1–2 minutes)
-1. Start capture on the active interface.
-2. Apply `tcp.port == 50000`.
-3. Send another unique test phrase.
-4. Follow the TCP stream.
-5. Point out JSON metadata and Base64 ciphertext.
-6. Explain that the plaintext phrase is not present in the encrypted payload, while IP addresses, ports, sizes and timing remain observable.
+## 3. Viva questions and answers
 
-### 6. Testing, limitations and conclusion (1 minute)
-Show actual automated test output. Explain that AES-GCM provides confidentiality and integrity, but this prototype lacks public-key exchange, peer identity verification, forward secrecy and replay protection.
+**1. What is authentication?**  
+A process of verifying that a communicating party or message is associated with an entity that possesses valid credentials.
 
-## Likely viva questions and concise answers
+**2. What is HMAC?**  
+Hash-based Message Authentication Code. It combines a cryptographic hash function with a secret key to authenticate data and detect unauthorized modification.
 
-**1. What is encryption?**  
-Encryption transforms readable plaintext into ciphertext using a cryptographic algorithm and key.
+**3. Why use HMAC-SHA256?**  
+It provides a widely used message authentication mechanism based on SHA-256 and a shared secret.
 
-**2. What is decryption?**  
-Decryption recovers plaintext from ciphertext using the correct key and required parameters.
+**4. What is PBKDF2?**  
+A password-based key derivation function that applies repeated hashing with a salt to derive a key from a password.
 
-**3. Why encrypt before sending?**  
-To prevent someone observing the network traffic from reading the message content.
+**5. What is a salt?**  
+Random data added to key derivation so identical passwords do not produce identical derived keys across different salts.
 
-**4. What is AES-256-GCM?**  
-AES with a 256-bit key in Galois/Counter Mode. It provides authenticated encryption: confidentiality and integrity/authenticity of the encrypted data.
+**6. What is CRC32?**  
+A 32-bit cyclic redundancy check used to detect common accidental data corruption.
 
-**5. Why use PBKDF2?**  
-It derives a cryptographic key from a human-entered passphrase using a salt and repeated HMAC-SHA256 operations, making password guessing more expensive.
+**7. Is CRC32 secure authentication?**  
+No. It is not cryptographic and an attacker can deliberately recompute it. HMAC is used for authentication and integrity.
 
-**6. What is a salt?**  
-A random, non-secret value used in key derivation so identical passwords do not produce the same derived key across messages.
+**8. What is a sequence number?**  
+A number assigned to each message to identify its order and help detect missing, duplicate or out-of-order messages.
 
-**7. What is a nonce?**  
-A value used once with a given key. GCM requires nonce uniqueness for each encryption under the same key.
+**9. What is a timestamp?**  
+A recorded date and time associated with an event or message. This project uses ISO-8601 UTC timestamps.
 
-**8. Why does the receiver need the same password?**  
-Both sides independently derive the same AES key from the shared password and the transmitted salt.
+**10. Why UTC?**  
+UTC provides a common time reference independent of local time zones.
 
-**9. Is the password sent over the network?**  
-No. The sender transmits the salt, nonce and ciphertext, not the password or derived key.
+**11. What is clock skew?**  
+The difference between the clocks of two systems. Large differences can cause timestamp validation to fail.
 
-**10. Why use TCP?**  
-TCP provides a reliable, ordered byte stream. The application adds a 4-byte length prefix so the receiver knows how many bytes form one message.
+**12. What is TCP?**  
+Transmission Control Protocol, a connection-oriented transport protocol that provides reliable, ordered byte-stream delivery.
 
-**11. What is an IP address?**  
-A network-layer address used to identify a device/interface on an IP network.
+**13. What is an IP address?**  
+A logical network address used to identify an interface and route packets.
 
-**12. What is a port?**  
-A transport-layer number that identifies the destination application/service on a host. This project uses TCP port 50000 by default.
+**14. What is a port?**  
+A transport-layer number identifying an application endpoint. This application uses TCP port 50000 by default.
 
-**13. What is Wireshark?**  
-A packet analyzer used to capture and inspect network traffic.
+**15. What does Wireshark do?**  
+It captures and analyzes network packets and protocol traffic.
 
-**14. What can Wireshark see even though the message is encrypted?**  
-Network metadata such as source/destination IPs, TCP ports, packet lengths, timing and connection behaviour. The encrypted payload remains unreadable without the key.
+**16. What does Follow TCP Stream do?**  
+It reconstructs the byte stream exchanged in a TCP conversation.
 
-**15. Is Base64 encryption?**  
-No. Base64 is an encoding scheme. AES-GCM performs the encryption.
+**17. Are two computers on the same Wi-Fi two different networks?**  
+Not necessarily. They are often in the same IP subnet. The demonstration must show different subnets connected through routing or an authorized VPN.
 
-**16. What happens if the receiver uses the wrong password?**  
-Key derivation produces a different key; GCM authentication fails and plaintext is not released.
+**18. Does this application encrypt the message?**  
+No. The corrected assignment requires authentication and error detection, not encryption. The message body is visible in Wireshark.
 
-**17. What happens if ciphertext is modified?**  
-The GCM authentication tag check fails, so decryption is rejected.
+**19. What happens if the message is modified?**  
+CRC32 may detect accidental message corruption; HMAC verification detects unauthorized modification of authenticated packet fields.
 
-**18. What is the difference between confidentiality and integrity?**  
-Confidentiality prevents unauthorized reading. Integrity detects unauthorized modification.
+**20. What happens if the sequence number is repeated?**  
+The receiver expects the next number for that sender/session and rejects a duplicate or out-of-order number.
 
-**19. Is this production-ready?**  
-No. It is a coursework prototype. It lacks authenticated key exchange, peer identity verification, forward secrecy, replay protection and a production security review.
+**21. Why is a shared secret not sent over the network?**  
+Sending it would expose the credential. Both endpoints use it locally to derive and verify the authentication code.
 
-**20. What is a substitution cipher?**  
-A classical cipher that replaces each plaintext symbol with another symbol according to a mapping, such as Caesar shift. It is not secure against modern attacks.
+**22. Is this production-ready?**  
+No. It is an educational prototype. A production system should use TLS 1.3, certificate validation, robust identity/key management, persistent replay protection and secure operational controls.
 
-**21. Why use AES rather than Caesar cipher for the network message?**  
-AES-GCM is a modern cryptographic construction designed for confidentiality and integrity. Caesar has a tiny key space and is trivially broken. If the lecturer specifically mandates a classical cipher, clarify whether it must be the actual network cipher or a separate educational demonstration.
+## 4. Key explanation to remember
 
-**22. What is the CIA triad?**  
-Confidentiality, Integrity and Availability. This project primarily demonstrates confidentiality and integrity of message content; availability is not guaranteed.
-
-## Before presenting
-- Test both machines and both OSes before class.
-- Confirm they are on a reachable network.
-- Confirm firewall allows TCP 50000 on the private profile.
-- Keep a second demo phrase ready.
-- Keep Wireshark open and the correct interface selected.
-- Hide shared passwords and private network details in public screenshots.
-- Keep actual test output and screenshots available.
-- Prepare a short recorded backup only if permitted; do not present it as a live test.
+- CRC32 = error detection for accidental corruption.
+- HMAC-SHA256 = message authentication and cryptographic integrity.
+- Sequence number = message ordering / duplicate and gap detection.
+- Timestamp = message time and freshness check.
+- TCP/IP = communication between network endpoints.
+- Wireshark = capture and inspect network traffic.
+- Authentication and integrity do not automatically mean encryption.
