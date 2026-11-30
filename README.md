@@ -104,7 +104,7 @@ No third-party Python packages are required.
 - `PRESENTATION_AND_VIVA_GUIDE.md` — presentation plan and oral questions.
 - `SUBMISSION_CHECKLIST.md` — verification checklist.
 
-## 6. Complete installation and setup — Windows and Linux
+## 6. Complete installation and setup — follow the operating-system order
 
 This section contains the full setup procedure in this README. Follow the operating-system instructions for **both computers**. Computer A will be the Sender and Computer B will be the Receiver.
 
@@ -132,9 +132,9 @@ cd Secure-Cross-Platform-Messenger
 
 If Git is not installed, use the ZIP method or install Git from its official distribution.
 
-### 6.2 Windows 10/11 — PowerShell
+### 6.2 Windows 10/11 — complete setup and run (PowerShell)
 
-Follow these steps on each Windows computer.
+**Finish this entire Windows section on both Windows computers before moving to Linux.**
 
 **Step 1 — Open PowerShell in the project directory**
 
@@ -215,9 +215,46 @@ python main.py
 
 The application window should open with **Sender** and **Receiver** tabs. Keep PowerShell open while running the application.
 
-### 6.3 Ubuntu Linux
 
-Follow these steps on each Ubuntu computer.
+
+**Step 9 — Run the complete Sender/Receiver workflow on Windows**
+
+First decide the roles:
+- **Computer A:** Sender.
+- **Computer B:** Receiver (Windows or another supported OS).
+
+On the Receiver computer:
+1. Open PowerShell in the project folder and activate its own `.venv`.
+2. Run `python main.py`.
+3. Open the **Receiver** tab, enter port `50000` and a shared secret of at least 12 characters.
+4. Click **Start Listening** and keep the application open.
+5. Find the Receiver computer's IPv4 address using `ipconfig`; use the active Wi-Fi/Ethernet adapter.
+
+On the Sender computer:
+1. Open PowerShell in the project folder and activate its own `.venv`.
+2. Run `python main.py` and open the **Sender** tab.
+3. Enter the Receiver's reachable IPv4 address and port `50000`.
+4. Enter a Sender ID, the exact same shared secret and a test message.
+5. Click **Calculate CRC32 and Authenticate + Send**.
+6. Confirm that the Receiver displays the message, HMAC result, CRC32 result, sequence number and timestamp.
+
+**Step 10 — Windows Firewall (Receiver computer)**
+
+If Windows Firewall blocks the connection, create an inbound rule for TCP port `50000` using **Windows Defender Firewall with Advanced Security → Inbound Rules → New Rule → Port → TCP → Specific local ports: 50000 → Allow**. Apply it only to the trusted lab profile and, where possible, restrict **Remote IP address** to the Sender computer or authorized lab subnet. Do not disable the firewall.
+
+**Step 11 — Verify the Windows connection**
+
+Start the Receiver first, then run this on the Sender computer:
+
+```powershell
+Test-NetConnection <RECEIVER_IP> -Port 50000
+```
+
+A successful connection test reports `TcpTestSucceeded : True`. Replace the placeholder with the actual Receiver IP. This verifies TCP reachability; send a GUI message to verify the application protocol.
+
+### 6.3 Ubuntu Linux — complete setup and run
+
+**Only move to this section after completing the Windows procedure above.**
 
 **Step 1 — Open Terminal in the project directory**
 
@@ -282,7 +319,37 @@ python main.py
 
 The Sender/Receiver desktop window should appear. Keep Terminal open while the program is running.
 
-### 6.4 Other Linux distributions
+
+
+**Step 9 — Run the complete Sender/Receiver workflow on Ubuntu**
+
+On the Receiver computer:
+1. Open Terminal in the project directory and activate its own environment with `source .venv/bin/activate`.
+2. Launch using `python main.py`.
+3. Open the **Receiver** tab, set port `50000`, enter a shared secret of at least 12 characters, and click **Start Listening**.
+4. Find the Receiver IP using `ip addr`; use the active Wi-Fi/Ethernet interface IPv4 address.
+
+On the Sender computer:
+1. Complete the Ubuntu installation above and create a separate `.venv`.
+2. Activate it using `source .venv/bin/activate`, then run `python main.py`.
+3. Open **Sender**, enter the Receiver's reachable IP, port `50000`, Sender ID, the same shared secret and a test message.
+4. Click **Calculate CRC32 and Authenticate + Send**.
+5. Confirm the Receiver displays the accepted message, HMAC status, CRC32 status, sequence number and UTC timestamp.
+
+Verify reachability from the Sender after the Receiver starts listening:
+
+```bash
+nc -vz <RECEIVER_IP> 50000
+```
+
+If UFW is enabled on the Receiver, allow only the trusted Sender subnet (replace the example with the actual subnet):
+
+```bash
+sudo ufw allow from 192.168.10.0/24 to any port 50000 proto tcp
+sudo ufw status
+```
+
+### 6.4 Other Linux distributions — complete setup and run
 
 The program requires Python 3, virtual-environment support, Tkinter and a graphical desktop session. Package names vary by distribution.
 
@@ -330,6 +397,45 @@ python main.py
 ```
 
 On distributions where only `python3` is available, use `python3` for commands outside the activated environment. If the system has no graphical desktop session, Tkinter cannot show its normal desktop window in that terminal; use a graphical desktop session.
+
+
+
+**Complete run procedure for Debian, Linux Mint and Kali Linux**
+
+Run on each computer from the repository folder:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -m unittest -v
+python main.py
+```
+
+**Complete run procedure for Fedora**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -m unittest -v
+python main.py
+```
+
+**Complete run procedure for Arch Linux and Manjaro**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -m unittest -v
+python main.py
+```
+
+For each distribution, run `python main.py` on both computers. Start **Receiver** first (Receiver tab → port `50000` → shared secret → **Start Listening**). Then start Sender, enter the Receiver's reachable IP and the same secret, and send a test message. Find the Receiver IP with `ip addr`; test from Sender using `nc -vz <RECEIVER_IP> 50000`. If UFW is enabled, use the source-restricted rule described above. A graphical desktop session is required for Tkinter.
 
 ### 6.5 Run with PyCharm (Windows or Linux)
 
