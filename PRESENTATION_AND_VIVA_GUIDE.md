@@ -89,10 +89,13 @@ CRC32 may detect accidental message corruption; HMAC verification detects unauth
 **20. What happens if the sequence number is repeated?**  
 The receiver rejects duplicate or older numbers. If a higher number arrives after a gap, it accepts the packet and displays how many messages are missing.
 
-**21. Why is a shared secret not sent over the network?**  
+**21. Are application sequence numbers the same as TCP sequence numbers?**  
+No. The application sequence number identifies the order of messages created by this program. TCP sequence numbers identify byte positions in the TCP stream. Wireshark can show both at different protocol layers.
+
+**22. Why is a shared secret not sent over the network?**  
 Sending it would expose the credential. Both endpoints use it locally to derive and verify the authentication code.
 
-**22. Is this production-ready?**  
+**23. Is this production-ready?**  
 No. It is an educational prototype. A production system should use TLS 1.3, certificate validation, robust identity/key management, persistent replay protection and secure operational controls.
 
 ## 4. Key explanation to remember
